@@ -1,8 +1,8 @@
 {
   "id": "maraton",
   "name": "PelisYSeries",
-  "version": "0.9.6",
-  "apiVersion": 30,
+  "version": "0.9.7",
+  "apiVersion": 31,
   "entry": "plugin.js",
   "description": "Series, anime y películas en latino, castellano o subtitulado. El video se busca en tu propio aparato, sin servidores intermedios.",
   "author": "Equipo PelisYSeries",
@@ -172,7 +172,7 @@
   ],
   "signature": {
     "authorKey": "6693946bd5c56196960959c4b9665fad5094374bcb85ddb282f8bf762c835263",
-    "value": "2637b7465ac6d761a588eb9393c1cc4fb700b5791bbcdcd967d9435d87698af082f893ea674ac9b111e3aa2dc84a25f840d4f53ea47a02dc5966bc32e003ac0e"
+    "value": "f154942857f5debfc95cf64025c518373a28f136c45f469dd193fd55ab99ecc360f0123c7f1ec3ca582c79d693e70e7d89a4e7467dbaeec63241d406e8a3df03"
   },
   "screen": {
     "label": "PelisYSeries",
@@ -238,5 +238,8 @@
         }
       }
     }
-  }
+  },
+  "bundles": [
+    "xuper-plugin/kino-plugin-kino-resolver"
+  ]
 }
