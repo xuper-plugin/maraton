@@ -1590,3 +1590,22 @@ test("screen: the own browse screen with the four section tabs, no install gate 
   assert.ok(!/installPlugin|Instalar Kino Resolver/.test(view), "no install gate");
   assert.equal(typeof plugin.screenEvent, "function");
 });
+
+test("ids: a title's ids learned on episodes or on its player page ride on its items afterwards, by ref", async () => {
+
+
+  // serieskao series: the IMDb id from the first episode's player page, then the card of that ref carries it.
+  await plugin.episodes("sk|/serie/dark");
+  const card = plugin.latestEpisodes("sk", '<article class="episode-card"><a href="/serie/dark/temporada/1/capitulo/1"></a><h3 class="episode-card__title">Dark</h3></article>');
+  assert.deepEqual(card[0].ids, { imdb: "tt5753856" });
+  // a title never opened has none; a bad stored value is ignored
+  const other = plugin.latestEpisodes("sk", '<article class="episode-card"><a href="/serie/otra"></a><h3 class="episode-card__title">Otra</h3></article>');
+  assert.equal(other[0].ids, undefined);
+  store.set("ids:sk|/serie/otra", JSON.stringify({ tmdb: -3, imdb: "x" }));
+  assert.equal(plugin.latestEpisodes("sk", '<article class="episode-card"><a href="/serie/otra"></a><h3 class="episode-card__title">Otra</h3></article>')[0].ids, undefined);
+  // allcalidad: the show's TMDB id (episodes' show_id) lands on its item, and a movie item gets none
+  pages[`${ACAPI}/episodes?post_id=41641`] = fixture("ac2-episodes-41641.json");
+  await plugin.episodes("ac|tvshows/41641/dark-2017");
+  assert.deepEqual(plugin.acItem({ type: "tvshows", _id: 41641, title: "Dark (2017)", slug: "dark-2017" }).ids, { tmdb: 70523 });
+  assert.equal(plugin.acItem({ type: "movies", _id: 27621, title: "Matrix (1999)", slug: "matrix-1999" }).ids, undefined);
+});

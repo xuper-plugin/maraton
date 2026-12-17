@@ -1092,7 +1092,7 @@ function acItem(p) {
   if (genres.length) item.genres = [...new Set(genres)].slice(0, 5).map((g) => g.slice(0, 30));
   const runtime = Math.round(parseFloat(p.runtime));
   if (p.type === "movies" && runtime >= 1 && runtime <= 1e3) item.runtimeMinutes = runtime;
-  return item;
+  return withIds(item);
 }
 function acItems(list) {
   const seen = /* @__PURE__ */ new Set();
@@ -1162,7 +1162,10 @@ async function acEpisodes(ref) {
   const series = {};
   const base = acItem(info) || {};
   for (const k of ["title", "poster", "backdrop", "overview", "year", "genres"]) if (base[k]) series[k] = base[k];
-  if (tmdb) series.ids = { tmdb: parseInt(tmdb, 10) };
+  if (tmdb) {
+    series.ids = { tmdb: parseInt(tmdb, 10) };
+    rememberIds(ref, series.ids);
+  }
   const name = base.title || acShowName(list);
   if (tmdb && name) storageSet(showKey(tmdb), { title: name, ...base.originalTitle ? { originalTitle: base.originalTitle } : {}, ...base.year ? { year: base.year } : {} }, IMDB_MEMORY_MS);
   kino.log(`episodes ${ref}: ${episodes2.length}${tmdb ? ", TMDB id known" : ""}`);
@@ -1291,7 +1294,7 @@ function slCards(html) {
     const rating = parseFloat((/card__rating">\s*★?\s*([\d.]+)/i.exec(block) || [])[1]);
     if (rating > 0 && rating <= 10) item.rating = Math.round(rating * 10) / 10;
     if (/badge-anime/.test(block)) item.genres = ["Anime"];
-    out.push(item);
+    out.push(withIds(item));
   }
   return out;
 }
@@ -1304,7 +1307,7 @@ function slSuggestItems(list) {
     if (/^https?:\/\//.test(it.poster || "")) item.poster = it.poster;
     if (it.year) item.year = String(it.year);
     if (it.type === "anime") item.genres = ["Anime"];
-    out.push(item);
+    out.push(withIds(item));
   }
   return out;
 }
@@ -1410,8 +1413,11 @@ async function slEpisodesOf(ref) {
   const imdb = (/imdb\.com\/title\/(tt\d{5,10})/.exec(html) || [])[1];
   if (imdb) {
     series.ids = { imdb };
+    rememberIds(ref, series.ids);
     storageSet(imdbKey(imdb), { ref }, IMDB_MEMORY_MS);
   }
+  const sy = /"datePublished":"((?:19|20)\d{2})/.exec(html);
+  if (sy) series.year = sy[1];
   if (numberingStyle(list) === "absolute" && series.title && activeSites().includes(AC.id) && !siteResting(AC.id)) {
     try {
       const needed = Math.max(...list.map((e) => e.number));
@@ -1463,6 +1469,7 @@ async function slServers(ref) {
   const pageUrl = SL.base + path;
   const html = await slRead(path, { waitFor: "data-player-token" });
   const tokens = slTokens(html).slice(0, 6);
+  if (path.startsWith("/pelicula/")) rememberIds(`sl|${path}`, { imdb: (/imdb\.com\/title\/(tt\d{5,10})/.exec(html) || [])[1] });
   kino.log(`resolve ${ref}: ${tokens.length} player token(s) [${tokens.map((t) => `${t.lang}/${t.label}`).join(", ")}]`);
   if (tokens.length) {
     await kino.fetch(`${SL.base}/sanctum/csrf-cookie`, { headers: { ...SL_HEADERS, Referer: pageUrl }, timeoutMs: LIMITS.fetchMs }).catch((e) => kino.log(`sl csrf-cookie: ${e.code || ""} ${e.message}`));
@@ -1578,7 +1585,7 @@ function skCards(siteId, html) {
     if (path.startsWith("/anime/")) item.genres = ["Anime"];
     const rating = parseFloat(text((/card__rating">([\s\S]*?)<\/span>/i.exec(block) || [])[1]));
     if (rating > 0 && rating <= 10) item.rating = Math.round(rating * 10) / 10;
-    out.push(item);
+    out.push(withIds(item));
   }
   return out;
 }
@@ -1664,7 +1671,7 @@ function latestEpisodes(siteId, html) {
     const badge = text((/episode-card__badge">([\s\S]*?)</i.exec(block) || [])[1]);
     item.badges = badge ? ["Nuevo episodio", badge.slice(0, 20)] : ["Nuevo episodio"];
     if (path.startsWith("/anime/")) item.genres = ["Anime"];
-    out.push(item);
+    out.push(withIds(item));
   }
   return out;
 }
@@ -1672,7 +1679,7 @@ function recentlyAdded(siteId, html) {
   const i = html.search(/section__title">\s*Recién Agregado/i);
   return i < 0 ? [] : cards(siteId, html.slice(i));
 }
-var ROW_ITEM_KEYS = ["id", "ref", "title", "kind", "year", "poster", "backdrop", "badges"];
+var ROW_ITEM_KEYS = ["id", "ref", "title", "kind", "year", "ids", "poster", "backdrop", "badges"];
 var slimItem = (i) => Object.fromEntries(ROW_ITEM_KEYS.filter((k) => i[k] !== void 0).map((k) => [k, i[k]]));
 var rowKey = (id) => "row:" + id;
 async function freshRow(id, load, deadlineAt, keep = 16) {
@@ -2027,6 +2034,7 @@ async function episodes(ref) {
     const imdb = /\/(?:vidurl|video)\/(tt\d{5,10})-/i.exec(first);
     if (imdb) {
       series.ids = { imdb: imdb[1] };
+      rememberIds(ref, series.ids);
       storageSet(imdbKey(imdb[1]), { ref }, IMDB_MEMORY_MS);
     }
     kino.log(`episodes ${siteId}: IMDb ${imdb ? imdb[1] : "not found"}`);
@@ -2568,6 +2576,22 @@ function storageRemove(key) {
 }
 var streamKey = (ref) => "stream:" + ref;
 var imdbKey = (imdb) => "imdb:" + imdb;
+var idsKey = (ref) => "ids:" + ref;
+var validIds = (v) => {
+  const out = {};
+  if (v && Number.isInteger(v.tmdb) && v.tmdb > 0) out.tmdb = v.tmdb;
+  if (v && /^tt\d{5,10}$/.test(v.imdb || "")) out.imdb = v.imdb;
+  return out.tmdb || out.imdb ? out : null;
+};
+function rememberIds(ref, ids) {
+  const v = validIds(ids);
+  if (v && ref) storageSet(idsKey(ref), v, IMDB_MEMORY_MS);
+}
+function withIds(item) {
+  const v = validIds(storageGet(idsKey(item.ref)));
+  if (v) item.ids = v;
+  return item;
+}
 var IMDB_MEMORY_MS = 30 * 86400 * 1e3 - 1;
 var serverKey = (siteId) => "server:" + siteId;
 function fromCache(entry, nowMs = Date.now()) {
@@ -2651,6 +2675,7 @@ async function listServers(ref) {
   const episodeUrl = abs(site, path);
   const html = await page(site, path);
   const servers = serversOf(siteId, html);
+  if (path.startsWith("/pelicula/")) rememberIds(`${siteId}|${path}`, { imdb: (/\/vidurl\/(tt\d{5,10})\//.exec(html) || [])[1] });
   kino.log(`resolve ${ref}: servers [${servers.map(safe).join(", ")}]`);
   const fast = await fastServers(site, episodeUrl, servers);
   const pages = fast.length ? [] : pagesToOpen(siteId, episodeUrl, servers).filter((u) => startHost(u) === startHost(site.base));

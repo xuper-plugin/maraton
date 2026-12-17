@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.8
+
+- Los títulos llevan ids de TMDB/IMDb (los que el sitio ya mostró al abrir la serie o la película) y el año de SoloLatino
+
 ## 0.9.6
 
 - The catalog door also lists a series' episodes, for the author's other plugins (std 1.10.1)
