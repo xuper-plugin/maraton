@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.9
+
+- Las películas de AllCalidad aprenden su id de TMDB al abrirse (del reproductor que ya se pedía), sin pedidos extra
+
 ## 0.9.8
 
 - Los títulos llevan ids de TMDB/IMDb (los que el sitio ya mostró al abrir la serie o la película) y el año de SoloLatino

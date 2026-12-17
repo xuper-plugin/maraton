@@ -1,7 +1,7 @@
 {
   "id": "maraton",
   "name": "PelisYSeries",
-  "version": "0.9.8",
+  "version": "0.9.9",
   "apiVersion": 31,
   "entry": "plugin.js",
   "description": "Series, anime y películas en latino, castellano o subtitulado. El video se busca en tu propio aparato, sin servidores intermedios.",
@@ -172,7 +172,7 @@
   ],
   "signature": {
     "authorKey": "6693946bd5c56196960959c4b9665fad5094374bcb85ddb282f8bf762c835263",
-    "value": "f05039c9ce2d9f794405de9c555bc1b4d2200df4cb8212e7ed80a903d8a0a86c0c4be38d46dba122d52a982eb62e814e6008bf35bbf817b1a0c2c7d5b137630b"
+    "value": "a5d1cbbbefce7c12e30931fe83a54a1e0d81252adc231528c83f56bc776ff09f70abddeb04e13600684c8bb918386a1aaf405ce542e766e9ea1c38df205cf309"
   },
   "screen": {
     "label": "PelisYSeries",

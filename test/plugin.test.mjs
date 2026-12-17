@@ -1609,3 +1609,17 @@ test("ids: a title's ids learned on episodes or on its player page ride on its i
   assert.deepEqual(plugin.acItem({ type: "tvshows", _id: 41641, title: "Dark (2017)", slug: "dark-2017" }).ids, { tmdb: 70523 });
   assert.equal(plugin.acItem({ type: "movies", _id: 27621, title: "Matrix (1999)", slug: "matrix-1999" }).ids, undefined);
 });
+
+test("ids: an allcalidad movie learns its TMDB id from its player answer's videoapp embed, and only that", async () => {
+  const embeds = (...urls) => JSON.stringify({ error: false, message: "", data: { embeds: urls.map((url) => ({ lang: "Latino", url })) } });
+  const learn = async (post, body, ref = `ac|movies/${post}/x`) => {
+    store.set("nobrowser", JSON.stringify({ at: 1 }));
+    pages[`${ACAPI}/player?post_id=${post}&_any=1`] = body;
+    try { await plugin.resolve(ref).catch(() => {}); } finally { delete pages[`${ACAPI}/player?post_id=${post}&_any=1`]; }
+    return plugin.acItem({ type: ref.split("|")[1].split("/")[0], _id: post, title: "T (1999)", slug: "x" }).ids;
+  };
+  assert.deepEqual(await learn(27621, embeds("https://voe.sx/e/x", "https://videoapp.zip/e/movie/603")), { tmdb: 603 });
+  assert.equal(await learn(27700, embeds("https://voe.sx/e/x")), undefined); // no videoapp embed: nothing learned, _id never used
+  assert.equal(await learn(27701, embeds("https://voe.sx/e/movie/604", "https://videoapp.zip/e/tv/1396/1/1")), undefined); // wrong kind / host
+  assert.equal(await learn(41700, embeds("https://videoapp.zip/e/movie/603"), "ac|tvshows/41700/x"), undefined); // not a movie ref
+});

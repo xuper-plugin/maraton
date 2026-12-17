@@ -1188,6 +1188,13 @@ function videoappUrl(kind, tmdb, season, episode) {
 function acServers(answer) {
   return (answer && answer.embeds || []).filter((e) => e && /^https:\/\//.test(e.url || "")).map((e) => ({ lang: e.lang || "", server: hostLabel(e.url), url: e.url, referer: AC.base + "/" }));
 }
+function acMovieTmdb(answer) {
+  for (const e of answer && answer.embeds || []) {
+    const m = /^https:\/\/videoapp\.zip\/e\/movie\/(\d{1,9})\/?(?:[?#].*)?$/.exec(e && e.url || "");
+    if (m && +m[1] > 0) return +m[1];
+  }
+  return 0;
+}
 async function acServerList(ref) {
   const r = parseAcRef(ref);
   if (!r) throw kino.error("not_found", "referencia inválida");
@@ -1196,7 +1203,9 @@ async function acServerList(ref) {
     if (!url) throw acLegacyError();
     return [{ lang: "LAT", server: "videoapp", url, referer: AC.base + "/" }];
   }
-  const out = acServers(await acGet(`/player?post_id=${r.post}&_any=1`));
+  const answer = await acGet(`/player?post_id=${r.post}&_any=1`);
+  const out = acServers(answer);
+  if (r.type === "movies") rememberIds(ref, { tmdb: acMovieTmdb(answer) });
   const app = r.ep ? videoappUrl("tv", r.tmdb, r.season, r.episode) : "";
   if (app && !out.some((f) => startHost(f.url) === startHost(app))) out.push({ lang: "LAT", server: "videoapp", url: app, referer: AC.base + "/" });
   return out;
@@ -3153,6 +3162,7 @@ export {
   LIMITS,
   UA,
   acItem,
+  acMovieTmdb,
   acServers,
   acShowName,
   action,
